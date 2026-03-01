@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <rect width="100%" height="100%" fill="#0b3b34" rx="12"/>
+  <g fill="#fff" font-family="Arial, sans-serif" font-size="28" text-anchor="middle">
+    <text x="50%" y="45%">Engineering</text>
+    <text x="50%" y="65%" font-size="18">Jobs & Roles</text>
+  </g>
+</svg>

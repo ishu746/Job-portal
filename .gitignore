@@ -1,0 +1,28 @@
+# Java
+*.class
+*.jar
+*.war
+*.ear
+
+# Maven
+target/
+!*/src/main
+!*/src/test
+
+# Spring Boot
+*.log
+
+# IDEs
+/.idea/
+*.iml
+*.class
+
+# Node
+node_modules/
+build/
+
+# Mac
+.DS_Store
+
+# Windows
+Thumbs.db
