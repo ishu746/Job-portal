@@ -169,14 +169,23 @@ jwt.secret=your_secret_key
 
 ## 📸 Screenshots
 * Home Page
-<img width="1919" height="1031" alt="Screenshot 2026-04-04 135431" src="https://github.com/user-attachments/assets/0945a6b8-0168-46ef-9446-c3128fa8263e" />
+  
+<img width="1911" height="1028" alt="Screenshot 2026-04-04 135453" src="https://github.com/user-attachments/assets/738f94be-f619-4f50-8dcb-37ec540d91f8" />
+
 * Employer Dashboard
+  
 <img width="1919" height="1031" alt="Screenshot 2026-04-04 135431" src="https://github.com/user-attachments/assets/58d26b02-1eda-477a-a6f8-7cc051684ef0" />
+
 * JobSeeker Dashboard
+  
 <img width="1915" height="1023" alt="Screenshot 2026-04-04 135608" src="https://github.com/user-attachments/assets/586ed3a4-44a1-4285-94b1-73a71a546f80" />
+
 * Job Listing Page
+  
 <img width="1912" height="1027" alt="Screenshot 2026-04-04 135651" src="https://github.com/user-attachments/assets/314d4d4a-5572-4868-9b71-aaf43159a9c6" />
+
 * Profile Page
+  
 <img width="1918" height="1030" alt="image" src="https://github.com/user-attachments/assets/50e3cf79-ff5d-4a55-84b2-ce9f8925f5a4" />
 
 
