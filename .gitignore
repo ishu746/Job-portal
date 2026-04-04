@@ -26,3 +26,9 @@ build/
 
 # Windows
 Thumbs.db
+
+
+*.md
+
+uploads/
+*.pdf

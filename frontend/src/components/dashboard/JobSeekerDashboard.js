@@ -3,7 +3,7 @@ import {
   Container, Typography, Grid, Card, CardContent, Box, Paper, Table, TableBody,
   TableCell, TableContainer, TableHead, TableRow, Chip, Button
 } from '@mui/material';
-import { Work, Assignment, CheckCircle, Cancel, HourglassEmpty } from '@mui/icons-material';
+import { Work, Assignment, CheckCircle, Cancel, HourglassEmpty, Bolt } from '@mui/icons-material';
 import { Link } from 'react-router-dom';
 import jobService from '../../services/jobService';
 import LoadingSpinner from '../common/LoadingSpinner';
@@ -19,23 +19,31 @@ const JobSeekerDashboard = () => {
   });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => { fetchDashboardData(); }, []);
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
       const response = await jobService.getMyApplications();
       const data = response.data;
-      setApplications(data);
 
-      // Calculate all stats
+      // 🔥 FILTER OUT DELETED JOBS
+      const validApps = data.filter(app => app.job && app.job.id);
+
+      // ✅ Set filtered applications
+      setApplications(validApps);
+
+      // ✅ Calculate stats using filtered data
       setStats({
-        total: data.length,
-        pending: data.filter(app => app.status === 'PENDING').length,
-        selected: data.filter(app => app.status === 'SELECTED').length,
-        rejected: data.filter(app => app.status === 'REJECTED').length,
-        ongoing: data.filter(app => app.status === 'ONGOING').length
+        total: validApps.length,
+        pending: validApps.filter(app => app.status === 'PENDING').length,
+        selected: validApps.filter(app => app.status === 'SELECTED').length,
+        rejected: validApps.filter(app => app.status === 'REJECTED').length,
+        ongoing: validApps.filter(app => app.status === 'ONGOING').length
       });
+
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     } finally {
@@ -131,37 +139,49 @@ const JobSeekerDashboard = () => {
           <Table stickyHeader>
             <TableHead>
               <TableRow>
-                <TableCell>Job Title</TableCell>
-                <TableCell>Company</TableCell>
-                <TableCell>Location</TableCell>
-                <TableCell>Applied Date</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Actions</TableCell>
+                <TableCell><Typography variant="h6">Job Title</Typography></TableCell>
+                <TableCell><Typography variant="h6">Company</Typography></TableCell>
+                <TableCell><Typography variant="h6">Location</Typography></TableCell>
+                <TableCell><Typography variant="h6">Applied Date</Typography></TableCell>
+                <TableCell><Typography variant="h6">Status</Typography></TableCell>
+                <TableCell><Typography variant="h6">Actions</Typography></TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {applications.map((application) => (
-                <TableRow key={application.id}>
-                  <TableCell>{application.job?.title}</TableCell>
-                  <TableCell>{application.job?.companyName}</TableCell>
-                  <TableCell>{application.job?.location}</TableCell>
-                  <TableCell>
-                    {new Date(application.appliedAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <Chip
-                      label={application.status}
-                      color={getStatusColor(application.status)}
-                      size="small"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <Button size="small" component={Link} to={`/jobs/${application.job?.id}`}>
-                      View Job
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {applications.map((application) => {
+                if (!application.job) {
+                  return (
+                    <TableRow key={application.id}>
+                      <TableCell colSpan={6} align="center">
+                        ⚠️ This job is no longer available
+                      </TableCell>
+                    </TableRow>
+                  );
+                }
+
+                return (
+                  <TableRow key={application.id}>
+                    <TableCell>{application.job.title}</TableCell>
+                    <TableCell>{application.job.companyName}</TableCell>
+                    <TableCell>{application.job.location}</TableCell>
+                    <TableCell>
+                      {new Date(application.appliedAt).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <Chip
+                        label={application.status}
+                        color={getStatusColor(application.status)}
+                        size="small"
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <Button size="small" component={Link} to={`/jobs/${application.job.id}`}>
+                        View Job
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </TableContainer>

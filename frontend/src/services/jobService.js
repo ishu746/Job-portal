@@ -3,25 +3,6 @@ import api from './api';
 const jobService = {
 
 
-  // Get all jobs (public)
-  getAllJobs: (page = 0, size = 10) => api.get(`/jobs/public?page=${page}&size=${size}`),
-
-  // Get stats for employer jobs
-  getEmployerJobs: () => api.get('/jobs/employer/my-jobs'), // Returns [{job, totalApplications, activeJobs}]
-
-  // Get applications for a job with jobseeker profiles
-  getJobApplications: (jobId) => api.get(`/jobs/employer/${jobId}/applications`),
-
-  // Update application status (selected/rejected/ongoing)
-  updateApplicationStatus: (jobId, applicationId, status) =>
-    api.post(`/jobs/employer/${jobId}/applications/${applicationId}/status`, { status }),
-
-  // Job Seeker endpoints
-  getMyApplications: () => api.get('/jobs/jobseeker/applications'),
-
-  applyForJob: (jobId, applicationData) => api.post(`/jobs/${jobId}/apply`, applicationData),
-
-
 
 
 
@@ -40,8 +21,40 @@ const jobService = {
     return api.get(`/jobs/public/${id}`);
   },
 
+  // Legacy search (kept for backward compatibility)
   searchJobs: (searchTerm, page = 0, size = 10) => {
     return api.get(`/jobs/public/search?q=${searchTerm}&page=${page}&size=${size}`);
+  },
+
+  // 🆕 Intelligent search with relevance scoring
+  intelligentSearch: (query, filters = {}, personalized = false) => {
+    const endpoint = personalized
+      ? '/jobs/search/intelligent/personalized'
+      : '/jobs/search/intelligent';
+
+    const params = new URLSearchParams({
+      q: query,
+      page: filters.page || 0,
+      size: filters.size || 10,
+    });
+
+    if (filters.location) params.append('location', filters.location);
+    if (filters.minSalary) params.append('minSalary', filters.minSalary);
+    if (filters.maxSalary) params.append('maxSalary', filters.maxSalary);
+    if (filters.jobType) params.append('jobType', filters.jobType);
+    if (filters.experienceLevel) params.append('experienceLevel', filters.experienceLevel);
+
+    return api.get(`${endpoint}?${params}`);
+  },
+
+  // 🆕 Get trending jobs
+  getTrendingJobs: (page = 0, size = 10) => {
+    return api.get('/jobs/trending', { params: { page, size } });
+  },
+
+  // 🆕 Get personalized recommendations
+  getRecommendations: (page = 0, size = 10) => {
+    return api.get('/jobs/recommended', { params: { page, size } });
   },
 
   filterJobs: (filters, page = 0, size = 10) => {
@@ -85,6 +98,14 @@ const jobService = {
 
   withdrawApplication: (applicationId) => {
     return api.delete(`/jobs/jobseeker/applications/${applicationId}`);
+  },
+
+  // Update application status (for employers)
+  updateApplicationStatus: (jobId, applicationId, status) => {
+    return api.post(
+      `/jobs/employer/${jobId}/applications/${applicationId}/status`,
+      { status }
+    );
   }
 };
 

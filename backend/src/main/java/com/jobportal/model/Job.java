@@ -4,7 +4,6 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.DBRef;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -43,14 +42,17 @@ public class Job {
     @NotBlank
     private String experienceLevel;
     
-    @DBRef
-    private User employer;
+    private String employerId;        // Reference to employer User ID (not DBRef)
     
     private String companyName;
     
     private LocalDateTime applicationDeadline;
     
     private boolean active = true;
+    
+    // For trending/popularity recommendations
+    private Long viewCount = 0L;
+    private Long applicationCount = 0L;
     
     @CreatedDate
     private LocalDateTime createdAt;
@@ -92,8 +94,8 @@ public class Job {
     public String getExperienceLevel() { return experienceLevel; }
     public void setExperienceLevel(String experienceLevel) { this.experienceLevel = experienceLevel; }
     
-    public User getEmployer() { return employer; }
-    public void setEmployer(User employer) { this.employer = employer; }
+    public String getEmployerId() { return employerId; }
+    public void setEmployerId(String employerId) { this.employerId = employerId; }
     
     public String getCompanyName() { return companyName; }
     public void setCompanyName(String companyName) { this.companyName = companyName; }
@@ -103,6 +105,12 @@ public class Job {
     
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    
+    public Long getViewCount() { return viewCount; }
+    public void setViewCount(Long viewCount) { this.viewCount = viewCount; }
+    
+    public Long getApplicationCount() { return applicationCount; }
+    public void setApplicationCount(Long applicationCount) { this.applicationCount = applicationCount; }
     
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

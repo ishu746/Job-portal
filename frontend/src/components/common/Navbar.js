@@ -12,7 +12,8 @@ import {
   Badge,
   Tooltip,
   useMediaQuery,
-  useTheme
+  useTheme,
+  Divider
 } from '@mui/material';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -20,15 +21,22 @@ import {
   Work,
   Notifications,
   Menu as MenuIcon,
-  Close
+  Close,
+  Settings,
+  Logout as LogoutIcon,
+  Dashboard,
+  Brightness7,
+  Brightness4
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
+import { useThemeMode } from '../../contexts/ThemeContext';
 
 const Navbar = () => {
   const { user, logout, hasRole } = useAuth();
+  const { isDarkMode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const muiTheme = useTheme();
+  const isMobile = useMediaQuery(muiTheme.breakpoints.down('md'));
   
   const [anchorEl, setAnchorEl] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -61,59 +69,229 @@ const Navbar = () => {
 
   const navItems = (
     <>
-      <Button color="inherit" component={Link} to="/" sx={{ mx: 1.25, color: '#05323a', fontWeight: 600 }}>
+      <Button
+        color="inherit"
+        component={Link}
+        to="/"
+        sx={{
+          mx: 1.25,
+          color: '#05323a',
+          fontWeight: 700,
+          fontSize: '0.95rem',
+          position: 'relative',
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            bottom: -2,
+            left: 0,
+            right: 0,
+            height: 2,
+            background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+            transform: 'scaleX(0)',
+            transition: 'transform 0.3s ease',
+            transformOrigin: 'right'
+          },
+          '&:hover::after': {
+            transform: 'scaleX(1)',
+            transformOrigin: 'left'
+          }
+        }}
+      >
         Home
       </Button>
-      <Button color="inherit" component={Link} to="/jobs" sx={{ mx: 1.25, color: '#05323a', fontWeight: 600 }}>
+      <Button
+        color="inherit"
+        component={Link}
+        to="/jobs"
+        sx={{
+          mx: 1.25,
+          color: '#05323a',
+          fontWeight: 700,
+          fontSize: '0.95rem',
+          position: 'relative',
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            bottom: -2,
+            left: 0,
+            right: 0,
+            height: 2,
+            background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+            transform: 'scaleX(0)',
+            transition: 'transform 0.3s ease',
+            transformOrigin: 'right'
+          },
+          '&:hover::after': {
+            transform: 'scaleX(1)',
+            transformOrigin: 'left'
+          }
+        }}
+      >
         Find Jobs
       </Button>
-      <Button color="inherit" component={Link} to="/pages" sx={{ mx: 1.25, color: '#05323a', fontWeight: 600 }}>
-        Pages
+
+      <Button
+        color="inherit"
+        component={Link}
+        to="/company"
+        sx={{
+          mx: 1.25,
+          color: '#05323a',
+          fontWeight: 700,
+          fontSize: '0.95rem',
+          position: 'relative',
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            bottom: -2,
+            left: 0,
+            right: 0,
+            height: 2,
+            background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+            transform: 'scaleX(0)',
+            transition: 'transform 0.3s ease',
+            transformOrigin: 'right'
+          },
+          '&:hover::after': {
+            transform: 'scaleX(1)',
+            transformOrigin: 'left'
+          }
+        }}
+      >
+        About Us
       </Button>
-      <Button color="inherit" component={Link} to="/company" sx={{ mx: 1.25, color: '#05323a', fontWeight: 600 }}>
-        Company
-      </Button>
-      <Button color="inherit" component={Link} to="/blog" sx={{ mx: 1.25, color: '#05323a', fontWeight: 600 }}>
-        Blog
-      </Button>
-      <Button color="inherit" component={Link} to="/contact" sx={{ mx: 1.25, color: '#05323a', fontWeight: 600 }}>
-        Contact
+      <Button
+        color="inherit"
+        component={Link}
+        to="/contact"
+        sx={{
+          mx: 1.25,
+          color: '#05323a',
+          fontWeight: 700,
+          fontSize: '0.95rem',
+          position: 'relative',
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            bottom: -2,
+            left: 0,
+            right: 0,
+            height: 2,
+            background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+            transform: 'scaleX(0)',
+            transition: 'transform 0.3s ease',
+            transformOrigin: 'right'
+          },
+          '&:hover::after': {
+            transform: 'scaleX(1)',
+            transformOrigin: 'left'
+          }
+        }}
+      >
+        Contact Us
       </Button>
       {user && (
-        <>
-          <Button color="inherit" component={Link} to={getDashboardLink()} sx={{ mx: 1.25, color: '#05323a' }}>
-            Dashboard
-          </Button>
-        </>
+        <Button
+          color="inherit"
+          component={Link}
+          to={getDashboardLink()}
+          sx={{
+            mx: 1.25,
+            color: '#05323a',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+            position: 'relative',
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              bottom: -2,
+              left: 0,
+              right: 0,
+              height: 2,
+              background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+              transform: 'scaleX(0)',
+              transition: 'transform 0.3s ease',
+              transformOrigin: 'right'
+            },
+            '&:hover::after': {
+              transform: 'scaleX(1)',
+              transformOrigin: 'left'
+            }
+          }}
+        >
+          Dashboard
+        </Button>
       )}
     </>
   );
 
   return (
-    <AppBar position="sticky" elevation={2}>
-      <Toolbar sx={{ display: 'flex', justifyContent: 'space-between', py: 1, px: { xs: 2, md: 4 } }}>
+    <AppBar
+      position="sticky"
+      elevation={1}
+      sx={{
+        background: 'linear-gradient(180deg, #ffffff 0%, #f9fafb 100%)',
+        borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+        backdropFilter: 'blur(10px)',
+        backgroundClip: 'border-box'
+      }}
+    >
+      <Toolbar
+        sx={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          py: 1.5,
+          px: { xs: 2, md: 4 },
+          minHeight: 64
+        }}
+      >
         {/* Logo */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, cursor: 'pointer' }} onClick={() => navigate('/')}>
-          <Box sx={{
-            width: 44,
-            height: 44,
-            borderRadius: 2,
-            background: 'linear-gradient(180deg, #06b6d4 0%, #0ea5a4 100%)',
+        <Box
+          sx={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontWeight: 800,
-            fontSize: 18
-          }}>J</Box>
+            gap: 1.5,
+            cursor: 'pointer',
+            transition: 'transform 0.3s ease',
+            '&:hover': {
+              transform: 'scale(1.02)'
+            }
+          }}
+          onClick={() => navigate('/')}
+        >
+          <Box
+            sx={{
+              width: 44,
+              height: 44,
+              borderRadius: 2.5,
+              background: 'linear-gradient(135deg, #06b6d4 0%, #ff7a00 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'white',
+              fontWeight: 900,
+              fontSize: 20,
+              boxShadow: '0 8px 20px rgba(6, 182, 212, 0.2)',
+              transition: 'all 0.3s ease',
+              '&:hover': {
+                boxShadow: '0 12px 30px rgba(6, 182, 212, 0.3)',
+                transform: 'translateY(-2px)'
+              }
+            }}
+          >
+            J
+          </Box>
           <Typography
             variant="h6"
             component="div"
             sx={{
-              fontWeight: 800,
-              color: '#05323a',
-              ml: 0.5,
-              letterSpacing: '-0.5px'
+              fontWeight: 900,
+              background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+              letterSpacing: '-0.5px',
+              fontSize: '1.3rem'
             }}
           >
             JOBES
@@ -129,11 +307,40 @@ const Navbar = () => {
 
         {/* Right Actions */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {/* Dark Mode Toggle */}
+          <Tooltip title={isDarkMode ? "Light mode" : "Dark mode"}>
+            <IconButton
+              onClick={toggleMode}
+              sx={{
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  transform: 'scale(1.1)',
+                  color: 'primary.main'
+                }
+              }}
+            >
+              {isDarkMode ? (
+                <Brightness7 sx={{ color: '#fbbf24' }} />
+              ) : (
+                <Brightness4 sx={{ color: '#06b6d4' }} />
+              )}
+            </IconButton>
+          </Tooltip>
+
           {/* Notifications */}
           {user && (
             <Tooltip title="Notifications">
-              <IconButton color="inherit" sx={{ '&:hover': { bgcolor: 'rgba(255,255,255,0.15)' } }}>
-                <Badge badgeContent={2} color="error">
+              <IconButton
+                color="inherit"
+                sx={{
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    color: 'primary.main',
+                    transform: 'scale(1.1)'
+                  }
+                }}
+              >
+                <Badge badgeContent={2} color="error" overlap="circular">
                   <Notifications />
                 </Badge>
               </IconButton>
@@ -150,17 +357,25 @@ const Navbar = () => {
                 aria-haspopup="true"
                 onClick={handleMenu}
                 color="inherit"
-                sx={{ '&:hover': { bgcolor: 'rgba(255,255,255,0.15)' } }}
+                sx={{
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    bgcolor: 'rgba(6, 182, 212, 0.1)'
+                  }
+                }}
               >
                 <Avatar
                   src={localAvatar || user?.avatarUrl}
                   sx={{
                     width: 36,
                     height: 36,
-                      bgcolor: 'rgba(0,0,0,0.04)',
-                      color: 'white',
-                      fontWeight: 600,
-                      border: '2px solid rgba(255,255,255,0.12)'
+                    bgcolor: 'linear-gradient(135deg, #06b6d4 0%, #ff7a00 100%)',
+                    color: 'white',
+                    fontWeight: 700,
+                    border: '2px solid rgba(255,255,255)',
+                    boxShadow: '0 4px 12px rgba(6, 182, 212, 0.15)',
+                    transition: 'all 0.3s ease',
+                    cursor: 'pointer'
                   }}
                 >
                   {!localAvatar && !user?.avatarUrl && user.firstName?.charAt(0).toUpperCase()}
@@ -174,19 +389,90 @@ const Navbar = () => {
                 transformOrigin={{ vertical: 'top', horizontal: 'right' }}
                 open={Boolean(anchorEl)}
                 onClose={handleClose}
+                PaperProps={{
+                  sx: {
+                    mt: 1.5,
+                    boxShadow: '0 12px 40px rgba(0, 0, 0, 0.12)',
+                    borderRadius: 2,
+                    border: '1px solid rgba(0, 0, 0, 0.08)'
+                  }
+                }}
               >
-                <MenuItem onClick={handleClose} component={Link} to="/profile">
-                  <AccountCircle sx={{ mr: 1 }} /> Profile
+                <MenuItem
+                  onClick={handleClose}
+                  component={Link}
+                  to="/profile"
+                  sx={{
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      bgcolor: 'rgba(6, 182, 212, 0.1)',
+                      color: 'primary.main'
+                    }
+                  }}
+                >
+                  <AccountCircle sx={{ mr: 1.5, color: 'primary.main' }} />
+                  <Typography fontWeight={600}>Profile</Typography>
                 </MenuItem>
-                <MenuItem onClick={handleClose}>
-                  <Notifications sx={{ mr: 1 }} /> Notifications
+                <MenuItem
+                  onClick={handleClose}
+                  sx={{
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      bgcolor: 'rgba(6, 182, 212, 0.1)',
+                      color: 'primary.main'
+                    }
+                  }}
+                >
+                  <Notifications sx={{ mr: 1.5, color: 'info.main' }} />
+                  <Typography fontWeight={600}>Notifications</Typography>
                 </MenuItem>
-                <MenuItem onClick={handleLogout}>Logout</MenuItem>
+                <MenuItem
+                  onClick={handleClose}
+                  sx={{
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      bgcolor: 'rgba(6, 182, 212, 0.1)',
+                      color: 'primary.main'
+                    }
+                  }}
+                >
+                  <Settings sx={{ mr: 1.5, color: 'action.active' }} />
+                  <Typography fontWeight={600}>Settings</Typography>
+                </MenuItem>
+                <Divider sx={{ my: 0.5 }} />
+                <MenuItem
+                  onClick={handleLogout}
+                  sx={{
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      bgcolor: 'rgba(239, 68, 68, 0.1)',
+                      color: 'error.main'
+                    }
+                  }}
+                >
+                  <LogoutIcon sx={{ mr: 1.5, color: 'error.main' }} />
+                  <Typography fontWeight={600}>Logout</Typography>
+                </MenuItem>
               </Menu>
             </>
           ) : (
             <>
-              <Button color="inherit" component={Link} to="/login" sx={{ mx: 0.5, color: '#05323a' }}>
+              <Button
+                color="inherit"
+                component={Link}
+                to="/login"
+                sx={{
+                  mx: 0.5,
+                  color: '#05323a',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  fontSize: '0.95rem',
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    color: '#06b6d4'
+                  }
+                }}
+              >
                 Sign In
               </Button>
               <Button
@@ -195,9 +481,18 @@ const Navbar = () => {
                 to="/register"
                 sx={{
                   ml: 1,
-                  bgcolor: 'linear-gradient(90deg, #06b6d4 0%, #0ea5a4 100%)',
+                  background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
                   color: 'white',
-                  '&:hover': { boxShadow: '0 8px 20px rgba(6,182,212,0.18)' }
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  fontSize: '0.95rem',
+                  borderRadius: 2,
+                  px: 2.5,
+                  transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                  '&:hover': {
+                    boxShadow: '0 8px 24px rgba(6, 182, 212, 0.3)',
+                    transform: 'translateY(-2px)'
+                  }
                 }}
               >
                 Post Job
@@ -210,7 +505,14 @@ const Navbar = () => {
             <IconButton
               color="inherit"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              sx={{ ml: 1 }}
+              sx={{
+                ml: 1,
+                color: '#05323a',
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  color: '#06b6d4'
+                }
+              }}
             >
               {mobileMenuOpen ? <Close /> : <MenuIcon />}
             </IconButton>
@@ -220,7 +522,15 @@ const Navbar = () => {
 
       {/* Mobile Menu */}
       {isMobile && mobileMenuOpen && (
-        <Box sx={{ bgcolor: 'rgba(0,0,0,0.1)', p: 2 }}>
+        <Box
+          sx={{
+            bgcolor: 'rgba(255, 255, 255, 0.95)',
+            backdropFilter: 'blur(10px)',
+            borderTop: '1px solid rgba(0, 0, 0, 0.08)',
+            p: 2,
+            animation: 'slideDown 0.3s ease-out'
+          }}
+        >
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {navItems}
           </Box>

@@ -30,7 +30,16 @@ public class AuthTokenFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         try {
-            System.out.println("🔍 AuthTokenFilter - Processing request: " + request.getRequestURI());
+            String requestURI = request.getRequestURI();
+            System.out.println("🔍 AuthTokenFilter - Processing request: " + requestURI);
+            
+            // Skip JWT validation for public auth endpoints
+            if (requestURI.contains("/auth/signin") || requestURI.contains("/auth/signup") || 
+                requestURI.contains("/api/auth/signin") || requestURI.contains("/api/auth/signup")) {
+                System.out.println("⏭️  Skipping JWT validation for public auth endpoint");
+                filterChain.doFilter(request, response);
+                return;
+            }
             
             String jwt = parseJwt(request);
             System.out.println("🔍 JWT Token extracted: " + (jwt != null ? "Present" : "Missing"));

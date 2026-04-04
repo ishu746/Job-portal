@@ -165,6 +165,31 @@ public class UserController {
         }
     }
 
+    @PostMapping("/upload-avatar")
+    @PreAuthorize("hasRole('EMPLOYER') or hasRole('JOB_SEEKER')")
+    public ResponseEntity<?> uploadAvatar(@RequestParam("avatar") MultipartFile avatar, Authentication authentication) {
+        try {
+            if (avatar.isEmpty()) return ResponseEntity.badRequest().body("Empty file");
+
+            UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+            User user = userRepository.findById(userPrincipal.getId()).orElse(null);
+            if (user == null) return ResponseEntity.notFound().build();
+
+            Path dir = ensureDirectory("avatars");
+            String filename = user.getId() + "_" + System.currentTimeMillis() + "_" + avatar.getOriginalFilename();
+            Path target = dir.resolve(filename).normalize();
+            Files.copy(avatar.getInputStream(), target, StandardCopyOption.REPLACE_EXISTING);
+
+            String stored = "avatars/" + filename;
+            user.setAvatarPath(stored);
+            userRepository.save(user);
+
+            return ResponseEntity.ok(Map.of("message", "Avatar uploaded successfully", "path", stored));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Error uploading avatar: " + e.getMessage());
+        }
+    }
+
     @GetMapping("/{userId}/resume")
     @PreAuthorize("hasRole('EMPLOYER') or hasRole('JOB_SEEKER')")
     public ResponseEntity<?> getResumeFile(@PathVariable String userId) {

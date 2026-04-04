@@ -3,12 +3,12 @@ import {
   Container, Typography, Grid, Card, CardContent, Button, Box, Paper,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip, IconButton,
   Dialog, DialogTitle, DialogContent, DialogActions, MenuItem, Select, LinearProgress,
-  Tab, Tabs
+  Tab, Tabs, Alert, Snackbar, CircularProgress
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import {
   Add, Edit, Delete, Visibility, TrendingUp, People, Work, MoreVert,
-  CheckCircle, Schedule, Close, BarChart, PieChart
+  CheckCircle, Schedule, Close, BarChart, PieChart, Download
 } from '@mui/icons-material';
 import { Link, useNavigate } from 'react-router-dom';
 import jobService from '../../services/jobService';
@@ -23,82 +23,204 @@ const EmployerDashboard = () => {
   // ------ Applicants dialog ------
   const [appDialogOpen, setAppDialogOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState(null);
+  const [selectedJobTitle, setSelectedJobTitle] = useState('');
   const [applications, setApplications] = useState([]);
+  const [appLoading, setAppLoading] = useState(false);
+  
+  // Toast notifications
+  const [toast, setToast] = useState({ open: false, message: '', severity: 'success' });
+  const [statusUpdating, setStatusUpdating] = useState(null);
+  const [resumeDownloading, setResumeDownloading] = useState(null);
 
   const navigate = useNavigate();
   const theme = useTheme();
 
-  useEffect(() => { fetchEmployerJobs(); }, []);
+  useEffect(() => { 
+    fetchEmployerJobs(); 
+  }, []);
 
   const fetchEmployerJobs = async () => {
-    setLoading(true);
     try {
+      setLoading(true);
       const res = await jobService.getEmployerJobs();
-      setJobs(res.data || []);
+      if (res.data && Array.isArray(res.data)) {
+        setJobs(res.data);
+      } else {
+        setJobs([]);
+      }
     } catch (error) {
+      console.error('Error fetching jobs:', error);
       setJobs([]);
-      console.error(error);
+      setToast({
+        open: true,
+        message: error.response?.data?.message || 'Failed to load jobs',
+        severity: 'error'
+      });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   // Show applicants for a job
-  const handleViewApplicants = async (jobId) => {
-    const res = await jobService.getJobApplications(jobId);
-    setApplications(res.data || []);
-    setSelectedJob(jobId);
-    setAppDialogOpen(true);
+  const handleViewApplicants = async (jobId, jobTitle) => {
+    try {
+      setAppLoading(true);
+      const res = await jobService.getJobApplications(jobId);
+      if (res.data && Array.isArray(res.data)) {
+        setApplications(res.data);
+      } else {
+        setApplications([]);
+      }
+      setSelectedJob(jobId);
+      setSelectedJobTitle(jobTitle);
+      setAppDialogOpen(true);
+    } catch (error) {
+      console.error('Error fetching applications:', error);
+      setApplications([]);
+      setToast({
+        open: true,
+        message: error.response?.data?.message || 'Failed to load applications',
+        severity: 'error'
+      });
+    } finally {
+      setAppLoading(false);
+    }
   };
 
-  // Status change
+  // Status change with real-time refresh
   const handleStatusChange = async (jobId, appId, newStatus) => {
-    await jobService.updateApplicationStatus(jobId, appId, newStatus);
-    handleViewApplicants(jobId); // refresh dialog
+    try {
+      setStatusUpdating(appId);
+      
+      // ✅ Call the API to update status in database
+      await jobService.updateApplicationStatus(jobId, appId, newStatus);
+      
+      // Refresh applications immediately to show updated status
+      const res = await jobService.getJobApplications(jobId);
+      if (res.data && Array.isArray(res.data)) {
+        setApplications(res.data);
+      }
+      
+      setToast({
+        open: true,
+        message: 'Application status updated successfully!',
+        severity: 'success'
+      });
+    } catch (error) {
+      console.error('Error updating status:', error);
+      setToast({
+        open: true,
+        message: error.response?.data?.message || 'Failed to update status',
+        severity: 'error'
+      });
+    } finally {
+      setStatusUpdating(null);
+    }
   };
 
   // Download resume for a user (authenticated request -> blob)
-  const handleDownloadResume = async (userId, name) => {
-    if (!userId) return alert('No resume available');
+  const handleDownloadResume = async (userId, resumePath, name) => {
     try {
-      const res = await userService.getResume(userId);
-      const contentDisposition = res.headers && (res.headers['content-disposition'] || res.headers['Content-Disposition']);
-      let filename = (name || 'resume');
-      if (contentDisposition) {
-        const match = /filename="?([^";]+)"?/i.exec(contentDisposition);
-        if (match && match[1]) filename = match[1];
-      } else {
-        const ct = res.headers['content-type'] || '';
-        const ext = ct.includes('pdf') ? '.pdf' : ct.includes('officedocument') || ct.includes('word') || ct.includes('msword') ? '.docx' : '.bin';
-        if (!filename.endsWith(ext)) filename += ext;
+      if (!userId) {
+        setToast({
+          open: true,
+          message: 'User ID not available',
+          severity: 'warning'
+        });
+        return;
       }
 
-      const url = window.URL.createObjectURL(new Blob([res.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      setResumeDownloading(userId);
+
+      // If resumePath exists, download from backend
+      if (resumePath) {
+        const res = await userService.getResume(userId);
+        
+        const contentDisposition = res.headers && (res.headers['content-disposition'] || res.headers['Content-Disposition']);
+        let filename = (name || 'resume');
+        
+        if (contentDisposition) {
+          const match = /filename="?([^";]+)"?/i.exec(contentDisposition);
+          if (match && match[1]) filename = match[1];
+        } else {
+          const ct = res.headers['content-type'] || res.headers['Content-Type'] || '';
+          const ext = ct.includes('pdf') ? '.pdf' 
+                    : ct.includes('officedocument') || ct.includes('word') || ct.includes('msword') ? '.docx' 
+                    : '.bin';
+          if (!filename.endsWith(ext)) filename += ext;
+        }
+
+        const url = window.URL.createObjectURL(new Blob([res.data]));
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', filename);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+
+        setToast({
+          open: true,
+          message: 'Resume downloaded successfully!',
+          severity: 'success'
+        });
+      } else {
+        setToast({
+          open: true,
+          message: 'No resume uploaded by this candidate',
+          severity: 'info'
+        });
+      }
     } catch (err) {
       console.error('Resume download error', err);
-      alert('Unable to download resume.');
+      setToast({
+        open: true,
+        message: err.response?.data?.message || 'Unable to download resume',
+        severity: 'error'
+      });
+    } finally {
+      setResumeDownloading(null);
     }
   };
 
   // Delete job
   const handleDeleteJob = async (jobId) => {
     if (window.confirm('Are you sure you want to delete this job?')) {
-      await jobService.deleteJob(jobId);
-      fetchEmployerJobs();
+      try {
+        await jobService.deleteJob(jobId);
+        setToast({
+          open: true,
+          message: 'Job deleted successfully!',
+          severity: 'success'
+        });
+        fetchEmployerJobs();
+      } catch (error) {
+        console.error('Error deleting job:', error);
+        setToast({
+          open: true,
+          message: error.response?.data?.message || 'Failed to delete job',
+          severity: 'error'
+        });
+      }
     }
   };
 
   // Stats
-  const getActiveJobsCount = () => jobs.filter(j => j.job?.active).length;
-  const getTotalApplications = () => jobs.reduce((sum, j) => sum + (j.totalApplications || 0), 0);
-  const getSelectedCount = () => jobs.reduce((sum, j) => sum + (applications.filter(a => a.application?.status === 'SELECTED').length || 0), 0);
-  const pendingApplications = applications.filter(a => a.application?.status === 'PENDING').length;
+  const getActiveJobsCount = () => {
+    return jobs.filter(item => item.job && item.job.active).length;
+  };
+  
+  const getTotalApplications = () => {
+    return jobs.reduce((sum, item) => sum + (item.totalApplications || 0), 0);
+  };
+  
+  const getPendingApplications = () => {
+    return applications.filter(a => a.application && a.application.status === 'PENDING').length;
+  };
+  
+  const getSelectedCount = () => {
+    return applications.filter(a => a.application && a.application.status === 'SELECTED').length;
+  };
 
   if (loading) return <LoadingSpinner />;
 
@@ -204,7 +326,7 @@ const EmployerDashboard = () => {
           <StatCard
             icon={Schedule}
             title="Pending Review"
-            value={pendingApplications}
+            value={getPendingApplications()}
             color={theme.palette.warning.main}
             trend="Action needed"
           />
@@ -268,7 +390,7 @@ const EmployerDashboard = () => {
                         <Button
                           size="small"
                           variant="outlined"
-                          onClick={() => handleViewApplicants(job.id)}
+                          onClick={() => handleViewApplicants(job.id, job.title)}
                           startIcon={<People />}
                           sx={{ fontWeight: 500 }}
                         >
@@ -325,7 +447,7 @@ const EmployerDashboard = () => {
                       Applications by Status
                     </Typography>
                     {['PENDING', 'SELECTED', 'REJECTED', 'ONGOING'].map((status, idx) => {
-                      const count = applications.filter(a => a.application?.status === status).length;
+                      const count = applications.filter(a => a.application && a.application.status === status).length;
                       const percentage = applications.length > 0 ? (count / applications.length) * 100 : 0;
                       return (
                         <Box key={status} sx={{ mb: 2 }}>
@@ -390,90 +512,118 @@ const EmployerDashboard = () => {
         )}
       </Paper>
 
-      {/* Applicants Dialog */}
       <Dialog open={appDialogOpen} onClose={() => setAppDialogOpen(false)} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ fontWeight: 600 }}>Applicants</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>
+          Applicants for: {selectedJobTitle}
+          {appLoading && <CircularProgress size={24} sx={{ ml: 2, mb: -0.5 }} />}
+        </DialogTitle>
         <DialogContent>
-          <Table size="small">
-            <TableHead sx={{ bgcolor: 'background.default' }}>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Skills</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Resume</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Action</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {applications.map(app => (
-                <TableRow key={app.application?.id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
-                  <TableCell sx={{ fontWeight: 500 }}>
-                    {(app.jobSeekerProfile?.firstName || '') + ' ' + (app.jobSeekerProfile?.lastName || '')}
-                  </TableCell>
-                  <TableCell>{app.jobSeekerProfile?.email}</TableCell>
-                  <TableCell>
-                    <Chip
-                      label={app.application?.status || 'PENDING'}
-                      size="small"
-                      color={
-                        app.application?.status === 'SELECTED'
-                          ? 'success'
-                          : app.application?.status === 'REJECTED'
-                          ? 'error'
-                          : app.application?.status === 'ONGOING'
-                          ? 'info'
-                          : 'warning'
-                      }
-                      variant="filled"
-                    />
-                  </TableCell>
-                  <TableCell>{app.jobSeekerProfile?.skills}</TableCell>
-                  <TableCell>
-                    {app.jobSeekerProfile?.id || app.jobSeekerProfile?._id ? (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() => handleDownloadResume(app.jobSeekerProfile.id || app.jobSeekerProfile._id, (app.jobSeekerProfile?.firstName || '') + '_' + (app.jobSeekerProfile?.lastName || ''))}
-                        startIcon={<Visibility />}
-                      >
-                        View
-                      </Button>
-                    ) : (
-                      <Typography variant="body2" color="text.secondary">No Resume</Typography>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Select
-                      value={app.application?.status || 'PENDING'}
-                      size="small"
-                      onChange={e =>
-                        handleStatusChange(selectedJob, app.application.id, e.target.value)
-                      }
-                      sx={{ fontWeight: 500 }}
-                    >
-                      <MenuItem value="PENDING">Pending</MenuItem>
-                      <MenuItem value="SELECTED">Selected</MenuItem>
-                      <MenuItem value="REJECTED">Rejected</MenuItem>
-                      <MenuItem value="ONGOING">Ongoing</MenuItem>
-                    </Select>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {applications.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} align="center" sx={{ py: 3 }}>
-                    <Typography color="text.secondary">No applications yet</Typography>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          {appLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress />
+            </Box>
+          ) : applications.length === 0 ? (
+            <Box sx={{ py: 4, textAlign: 'center' }}>
+              <Typography color="text.secondary">No applications for this job yet</Typography>
+            </Box>
+          ) : (
+            <TableContainer sx={{ mt: 2 }}>
+              <Table size="small">
+                <TableHead sx={{ bgcolor: 'background.default' }}>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Email</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Skills</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Resume</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>Action</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {applications.map(app => {
+                    const jobSeeker = app.jobSeekerProfile;
+                    const appData = app.application;
+                    return (
+                      <TableRow key={appData?.id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
+                        <TableCell sx={{ fontWeight: 500 }}>
+                          {jobSeeker ? `${jobSeeker.firstName || ''} ${jobSeeker.lastName || ''}` : 'Unknown'}
+                        </TableCell>
+                        <TableCell>{jobSeeker?.email || '--'}</TableCell>
+                        <TableCell>
+                          <Chip
+                            label={appData?.status || 'PENDING'}
+                            size="small"
+                            color={
+                              appData?.status === 'SELECTED'
+                                ? 'success'
+                                : appData?.status === 'REJECTED'
+                                ? 'error'
+                                : appData?.status === 'ONGOING'
+                                ? 'info'
+                                : 'warning'
+                            }
+                            variant="filled"
+                          />
+                        </TableCell>
+                        <TableCell>{jobSeeker?.skills || '--'}</TableCell>
+                        <TableCell>
+                          {jobSeeker?.resumePath ? (
+                            <Button
+                              size="small"
+                              variant="outlined"
+                              onClick={() => handleDownloadResume(jobSeeker.id, jobSeeker.resumePath, `${jobSeeker.firstName}_${jobSeeker.lastName}`)}
+                              startIcon={resumeDownloading === jobSeeker.id ? <CircularProgress size={16} /> : <Download />}
+                              disabled={resumeDownloading === jobSeeker.id}
+                            >
+                              {resumeDownloading === jobSeeker.id ? 'Downloading...' : 'View'}
+                            </Button>
+                          ) : (
+                            <Typography variant="body2" color="text.secondary">No resume</Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Select
+                            value={appData?.status || 'PENDING'}
+                            size="small"
+                            onChange={e =>
+                              handleStatusChange(selectedJob, appData?.id, e.target.value)
+                            }
+                            sx={{ fontWeight: 500 }}
+                            disabled={statusUpdating === appData?.id}
+                          >
+                            <MenuItem value="PENDING">Pending</MenuItem>
+                            <MenuItem value="SELECTED">Selected</MenuItem>
+                            <MenuItem value="REJECTED">Rejected</MenuItem>
+                            <MenuItem value="ONGOING">Ongoing</MenuItem>
+                          </Select>
+                          {statusUpdating === appData?.id && (
+                            <CircularProgress size={16} sx={{ ml: 1, display: 'inline' }} />
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAppDialogOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
+
+      {/* Toast Notification */}
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={4000}
+        onClose={() => setToast({ ...toast, open: false })}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+      >
+        <Alert onClose={() => setToast({ ...toast, open: false })} severity={toast.severity}>
+          {toast.message}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 };

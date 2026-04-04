@@ -3,6 +3,10 @@ package com.jobportal.controller;
 import com.jobportal.model.ERole;
 import com.jobportal.model.Role;
 import com.jobportal.model.User;
+import com.jobportal.payload.request.LoginRequest;
+import com.jobportal.payload.request.SignupRequest;
+import com.jobportal.payload.response.JwtResponse;
+import com.jobportal.payload.response.MessageResponse;
 import com.jobportal.repository.RoleRepository;
 import com.jobportal.repository.UserRepository;
 import com.jobportal.security.jwt.JwtUtils;
@@ -48,63 +52,31 @@ public class AuthController {
     JwtUtils jwtUtils;
 
     @PostMapping("/signin")
-public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
-    try {
-        System.out.println("=== BCrypt LOGIN DEBUG ===");
-        System.out.println("Username: " + loginRequest.getUsername());
-        System.out.println("Raw Password: " + loginRequest.getPassword());
-        
-        // Check if user exists
-        Optional<User> userOpt = userRepository.findByUsername(loginRequest.getUsername());
-        if (!userOpt.isPresent()) {
-            System.out.println("❌ User NOT FOUND: " + loginRequest.getUsername());
-            return ResponseEntity.badRequest()
-                    .body(new MessageResponse("Error: User not found!"));
+    public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
+
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            String jwt = jwtUtils.generateJwtToken(authentication);
+
+            UserPrincipal userDetails = (UserPrincipal) authentication.getPrincipal();
+            List<String> roles = userDetails.getAuthorities().stream()
+                    .map(item -> item.getAuthority())
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.ok(new JwtResponse(jwt,
+                    userDetails.getId(),
+                    userDetails.getUsername(),
+                    userDetails.getEmail(),
+                    roles));
+
+        } catch (BadCredentialsException e) {
+            return ResponseEntity.status(401).body(new MessageResponse("Error: Invalid username or password!"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new MessageResponse("Error: " + e.getMessage()));
         }
-        
-        User user = userOpt.get();
-        System.out.println("✅ User found: " + user.getUsername());
-        System.out.println("Stored Hash: " + user.getPassword());
-        
-        // ✅ Test BCrypt password matching manually
-        boolean passwordMatches = encoder.matches(loginRequest.getPassword(), user.getPassword());
-        System.out.println("BCrypt Match Result: " + passwordMatches);
-        
-        if (!passwordMatches) {
-            System.out.println("❌ BCrypt password verification FAILED!");
-            return ResponseEntity.badRequest()
-                    .body(new MessageResponse("Error: Invalid password!"));
-        }
-        
-        System.out.println("✅ BCrypt password verification SUCCESS!");
-
-        // Proceed with Spring Security authentication
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword()));
-
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        String jwt = jwtUtils.generateJwtToken(authentication);
-
-        UserPrincipal userDetails = (UserPrincipal) authentication.getPrincipal();
-        List<String> roles = userDetails.getAuthorities().stream()
-                .map(item -> item.getAuthority())
-                .collect(Collectors.toList());
-
-        System.out.println("✅ Full authentication SUCCESS!");
-        
-        return ResponseEntity.ok(new JwtResponse(jwt,
-                userDetails.getId(),
-                userDetails.getUsername(),
-                userDetails.getEmail(),
-                roles));
-
-    } catch (Exception e) {
-        System.out.println("❌ Authentication error: " + e.getMessage());
-        e.printStackTrace();
-        return ResponseEntity.badRequest()
-                .body(new MessageResponse("Error: " + e.getMessage()));
     }
-}
 
 
     @PostMapping("/signup")

@@ -266,8 +266,35 @@ export const darkTheme = createTheme({
     MuiAppBar: {
       styleOverrides: {
         root: {
-          background: 'linear-gradient(135deg, #06b6d4 0%, #0ea5a4 100%)',
-          boxShadow: '0 4px 20px rgba(6, 182, 212, 0.3)',
+          background: '#1e293b',
+          color: '#f1f5f9',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+        },
+      },
+    },
+    MuiTextField: {
+      styleOverrides: {
+        root: {
+          '& .MuiOutlinedInput-root': {
+            transition: 'all 0.3s ease',
+            '&:hover': {
+              '& .MuiOutlinedInput-notchedOutline': {
+                borderColor: '#818cf8',
+              },
+            },
+            '&.Mui-focused': {
+              boxShadow: '0 0 0 3px rgba(129, 140, 248, 0.1)',
+            },
+          },
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          borderRadius: 8,
+          fontWeight: 500,
         },
       },
     },

@@ -17,29 +17,28 @@ import {
   LinearProgress,
   Tab,
   Tabs,
-  IconButton,
-  Tooltip
+  Tooltip,
+  Fade,
+  Slide
 } from '@mui/material';
 import {
   Edit,
   Save,
-  Cancel,
+  Close,
   CloudUpload,
   Person,
   Work,
-  School,
-  WorkspacePremium,
-  CheckCircle,
-  Close,
-  GitHub,
-  LinkedIn
+  Email,
+  Phone,
+  EmojiEventsOutlined,
+  TrendingUp
 } from '@mui/icons-material';
 import { useAuth } from '../../contexts/AuthContext';
 import userService from '../../services/userService';
 import LoadingSpinner from '../common/LoadingSpinner';
 
 const Profile = () => {
-  const { user, hasRole } = useAuth();
+  const { hasRole } = useAuth();
   const [profile, setProfile] = useState(null);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -200,379 +199,786 @@ const Profile = () => {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
-
-      {/* Profile Header */}
-      <Paper
-        sx={(theme) => ({
-          p: 4,
-          mb: 4,
-          background: `linear-gradient(135deg, ${theme.palette.primary.light} 0%, ${theme.palette.primary.main} 100%)`,
-          color: 'white',
-          position: 'relative'
-        })}
-      >
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
-          <Box sx={{ display: 'flex', gap: 3 }}>
-            <Box sx={{ position: 'relative' }}>
-              <Avatar
+    <Box
+      sx={{
+        background: 'linear-gradient(180deg, #ffffff 0%, #f8fafb 100%)',
+        minHeight: '100vh',
+        pt: 2,
+        pb: 6
+      }}
+    >
+      <Container maxWidth="lg" sx={{ mt: 2, mb: 4 }}>
+        {error && (
+          <Fade in={true}>
+            <Alert
+              severity="error"
               sx={{
-                width: 120,
-                height: 120,
-                fontSize: '48px',
-                border: '4px solid white',
-                bgcolor: 'rgba(255,255,255,0.2)',
-                fontWeight: 700
+                mb: 3,
+                borderRadius: 2,
+                border: '1px solid rgba(244, 67, 54, 0.2)',
+                boxShadow: '0 4px 20px rgba(244, 67, 54, 0.1)'
               }}
             >
-              {formData.firstName?.charAt(0).toUpperCase()}
-            </Avatar>
-              {/* Avatar upload button overlay */}
-              <label htmlFor="avatar-upload" style={{ position: 'absolute', right: -4, bottom: -4 }}>
-                <input
-                  id="avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    if (file.size > 5 * 1024 * 1024) {
-                      setError('Image must be less than 5MB');
-                      return;
-                    }
-
-                    try {
-                      setUploading(true);
-                      const fd = new FormData();
-                      fd.append('avatar', file);
-
-                      // Try server upload; if it fails (no endpoint), fallback to local preview
-                      await userService.uploadAvatar(fd).then(async (res) => {
-                        setSuccess('Avatar uploaded successfully');
-                        await fetchProfile();
-                      }).catch(async (err) => {
-                        console.warn('uploadAvatar failed, falling back to local preview:', err);
-                        // Fallback: read file as data URL and store locally
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          localStorage.setItem('avatarDataUrl', reader.result);
-                          setSuccess('Avatar set locally (no server endpoint)');
-                          fetchProfile();
-                          setUploading(false);
-                        };
-                        reader.readAsDataURL(file);
-                      });
-                    } catch (err) {
-                      console.error('Avatar upload error:', err);
-                      setError('Failed to upload avatar');
-                    } finally {
-                      setUploading(false);
-                    }
-                  }}
-                />
-                <Button
-                  component="span"
-                  variant="contained"
-                  size="small"
-                  sx={{ minWidth: 0, p: 1, bgcolor: 'rgba(255,255,255,0.2)', '&:hover': { bgcolor: 'rgba(255,255,255,0.3)' } }}
-                >
-                  <CloudUpload sx={{ color: 'white' }} />
-                </Button>
-              </label>
-            </Box>
-            <Box>
-              <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-                {formData.firstName} {formData.lastName}
-              </Typography>
-              <Typography variant="h6" sx={{ opacity: 0.9, mb: 2, fontWeight: 400 }}>
-                {formData.headline || 'Add your professional headline'}
-              </Typography>
-              <Chip
-                icon={<CheckCircle />}
-                label={`${getProfileCompletion()}% Complete`}
-                sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 500 }}
-              />
-            </Box>
-          </Box>
-          <Tooltip title={editing ? 'Cancel changes' : 'Edit profile'}>
-            <Button
-              variant="contained"
-              startIcon={editing ? <Close /> : <Edit />}
-              onClick={() => (editing ? handleCancel() : setEditing(true))}
+              {error}
+            </Alert>
+          </Fade>
+        )}
+        {success && (
+          <Fade in={true}>
+            <Alert
+              severity="success"
               sx={{
-                bgcolor: 'rgba(255,255,255,0.2)',
-                color: 'white',
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.3)' }
+                mb: 3,
+                borderRadius: 2,
+                border: '1px solid rgba(76, 175, 80, 0.2)',
+                boxShadow: '0 4px 20px rgba(76, 175, 80, 0.1)'
               }}
             >
-              {editing ? 'Cancel' : 'Edit'}
-            </Button>
-          </Tooltip>
-        </Box>
+              {success}
+            </Alert>
+          </Fade>
+        )}
 
-        {/* Progress Bar */}
-        <Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-            <Typography variant="body2" sx={{ fontWeight: 500 }}>Profile Completion</Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{getProfileCompletion()}%</Typography>
-          </Box>
-          <LinearProgress
-            variant="determinate"
-            value={getProfileCompletion()}
+        {/* Modernized Profile Header */}
+        <Slide in={true} direction="down" timeout={500}>
+          <Paper
             sx={{
-              height: 8,
+              p: { xs: 3, md: 5 },
+              mb: 4,
+              background: 'linear-gradient(135deg, #06b6d4 0%, #ff7a00 100%)',
+              color: 'white',
+              position: 'relative',
+              overflow: 'hidden',
               borderRadius: 4,
-              backgroundColor: 'rgba(255,255,255,0.2)',
-              '& .MuiLinearProgress-bar': {
-                borderRadius: 4,
-                backgroundColor: '#10b981'
+              boxShadow: '0 20px 60px rgba(6, 182, 212, 0.2)',
+              '&::before': {
+                content: '""',
+                position: 'absolute',
+                top: -50,
+                right: -50,
+                width: 200,
+                height: 200,
+                background: 'rgba(255, 255, 255, 0.1)',
+                borderRadius: '50%'
               }
             }}
-          />
-        </Box>
-      </Paper>
+          >
+            <Grid container spacing={3} sx={{ position: 'relative', zIndex: 1 }}>
+              <Grid item xs={12} md={10} sx={{ display: 'flex', gap: 3, alignItems: 'flex-start' }}>
+                {/* Avatar with Upload Overlay */}
+                <Box sx={{ position: 'relative', flexShrink: 0 }}>
+                  <Avatar
+                    sx={{
+                      width: { xs: 100, md: 140 },
+                      height: { xs: 100, md: 140 },
+                      fontSize: { xs: '40px', md: '56px' },
+                      border: '5px solid white',
+                      bgcolor: 'rgba(255, 255, 255, 0.2)',
+                      fontWeight: 900,
+                      boxShadow: '0 12px 30px rgba(0, 0, 0, 0.2)',
+                      transition: 'all 0.3s ease'
+                    }}
+                  >
+                    {formData.firstName?.charAt(0).toUpperCase()}
+                  </Avatar>
+                  <label htmlFor="avatar-upload" style={{ position: 'absolute', right: -4, bottom: -4 }}>
+                    <input
+                      id="avatar-upload"
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={async (e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          setError('Image must be less than 5MB');
+                          return;
+                        }
 
-      {/* Tabs */}
-      <Paper sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
-        <Tabs
-          value={selectedTab}
-          onChange={(e, val) => setSelectedTab(val)}
-          aria-label="profile tabs"
-        >
-          <Tab label="About" icon={<Person />} iconPosition="start" />
-          <Tab label="Experience" icon={<Work />} iconPosition="start" />
-          <Tab label="Skills & Certs" icon={<WorkspacePremium />} iconPosition="start" />
-          {hasRole('ROLE_JOB_SEEKER') && <Tab label="Resume" icon={<CloudUpload />} iconPosition="start" />}
-        </Tabs>
-      </Paper>
+                        try {
+                          setUploading(true);
+                          const fd = new FormData();
+                          fd.append('avatar', file);
 
-      {/* Tab Content */}
-      {selectedTab === 0 && (
-        <Grid container spacing={3}>
-          <Grid item xs={12}>
-            <Card>
-              <CardContent sx={{ p: 4 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
-                  Basic Information
-                </Typography>
+                          await userService.uploadAvatar(fd).then(async (res) => {
+                            setSuccess('Avatar uploaded successfully');
+                            await fetchProfile();
+                          }).catch(async (err) => {
+                            console.warn('uploadAvatar failed, falling back to local preview:', err);
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              localStorage.setItem('avatarDataUrl', reader.result);
+                              setSuccess('Avatar set locally (no server endpoint)');
+                              fetchProfile();
+                              setUploading(false);
+                            };
+                            reader.readAsDataURL(file);
+                          });
+                        } catch (err) {
+                          console.error('Avatar upload error:', err);
+                          setError('Failed to upload avatar');
+                        } finally {
+                          setUploading(false);
+                        }
+                      }}
+                    />
+                    <Tooltip title="Change avatar">
+                      <Button
+                        component="span"
+                        variant="contained"
+                        size="small"
+                        sx={{
+                          minWidth: 0,
+                          p: 1.5,
+                          bgcolor: 'rgba(255, 255, 255, 0.25)',
+                          backdropFilter: 'blur(10px)',
+                          border: '1px solid rgba(255, 255, 255, 0.3)',
+                          transition: 'all 0.3s ease',
+                          '&:hover': {
+                            bgcolor: 'rgba(255, 255, 255, 0.35)',
+                            transform: 'scale(1.05)'
+                          }
+                        }}
+                      >
+                        <CloudUpload sx={{ color: 'white' }} />
+                      </Button>
+                    </Tooltip>
+                  </label>
+                </Box>
 
-                <Grid container spacing={3}>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      fullWidth
-                      label="First Name"
-                      name="firstName"
-                      value={formData.firstName}
-                      onChange={handleChange}
-                      disabled={!editing}
-                      variant={editing ? 'outlined' : 'standard'}
+                {/* Profile Info */}
+                <Box sx={{ flex: 1 }}>
+                  <Typography
+                    variant="h3"
+                    sx={{
+                      fontWeight: 900,
+                      mb: 1,
+                      fontSize: { xs: '1.75rem', md: '2.5rem' },
+                      letterSpacing: '-0.5px'
+                    }}
+                  >
+                    {formData.firstName} {formData.lastName}
+                  </Typography>
+
+                  {formData.headline && (
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        opacity: 0.95,
+                        mb: 2,
+                        fontWeight: 700,
+                        fontSize: '1.1rem',
+                        background: 'rgba(255, 255, 255, 0.2)',
+                        backdropFilter: 'blur(10px)',
+                        padding: '8px 16px',
+                        borderRadius: 2,
+                        display: 'inline-block'
+                      }}
+                    >
+                      {formData.headline}
+                    </Typography>
+                  )}
+
+                  {/* Contact Info */}
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mt: 2 }}>
+                    {formData.email && (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, opacity: 0.9 }}>
+                        <Email sx={{ fontSize: 18 }} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          {formData.email}
+                        </Typography>
+                      </Box>
+                    )}
+                    {formData.phoneNumber && (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, opacity: 0.9 }}>
+                        <Phone sx={{ fontSize: 18 }} />
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          {formData.phoneNumber}
+                        </Typography>
+                      </Box>
+                    )}
+                  </Box>
+
+                  {/* Profile Completion Badge */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mt: 2.5 }}>
+                    <Chip
+                      icon={<TrendingUp />}
+                      label={`${getProfileCompletion()}% Complete`}
+                      sx={{
+                        bgcolor: 'rgba(255, 255, 255, 0.2)',
+                        color: 'white',
+                        fontWeight: 700,
+                        fontSize: '0.9rem',
+                        border: '1px solid rgba(255, 255, 255, 0.3)',
+                        backdropFilter: 'blur(10px)'
+                      }}
                     />
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      fullWidth
-                      label="Last Name"
-                      name="lastName"
-                      value={formData.lastName}
-                      onChange={handleChange}
-                      disabled={!editing}
-                      variant={editing ? 'outlined' : 'standard'}
+                    <LinearProgress
+                      variant="determinate"
+                      value={getProfileCompletion()}
+                      sx={{
+                        width: 150,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                        '& .MuiLinearProgress-bar': {
+                          borderRadius: 3,
+                          background: 'linear-gradient(90deg, #fff 0%, rgba(255, 255, 255, 0.8) 100%)'
+                        }
+                      }}
                     />
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
+                  </Box>
+                </Box>
+              </Grid>
+
+              {/* Edit Button */}
+              <Grid item xs={12} md={2} sx={{ display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' }, alignItems: 'flex-start' }}>
+                <Tooltip title={editing ? 'Discard changes' : 'Edit your profile'}>
+                  <Button
+                    variant="contained"
+                    startIcon={editing ? <Close /> : <Edit />}
+                    onClick={() => (editing ? handleCancel() : setEditing(true))}
+                    sx={{
+                      bgcolor: 'rgba(255, 255, 255, 0.25)',
+                      backdropFilter: 'blur(10px)',
+                      border: '1px solid rgba(255, 255, 255, 0.3)',
+                      color: 'white',
+                      fontWeight: 700,
+                      px: 2.5,
+                      py: 1.5,
+                      textTransform: 'none',
+                      transition: 'all 0.3s ease',
+                      '&:hover': {
+                        bgcolor: 'rgba(255, 255, 255, 0.35)',
+                        transform: 'translateY(-2px)',
+                        boxShadow: '0 8px 16px rgba(0, 0, 0, 0.15)'
+                      }
+                    }}
+                  >
+                    {editing ? 'Cancel' : 'Edit'}
+                  </Button>
+                </Tooltip>
+              </Grid>
+            </Grid>
+          </Paper>
+        </Slide>
+
+        {/* Modern Tabs */}
+        <Slide in={true} direction="up" timeout={700}>
+          <Paper
+            sx={{
+              mb: 4,
+              p: 1,
+              background: 'linear-gradient(135deg, #ffffff 0%, #f8fafb 100%)',
+              border: '1px solid rgba(0, 0, 0, 0.08)',
+              borderRadius: 3,
+              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)'
+            }}
+          >
+            <Tabs
+              value={selectedTab}
+              onChange={(e, val) => setSelectedTab(val)}
+              aria-label="profile tabs"
+              sx={{
+                '& .MuiTabs-indicator': { display: 'none' },
+                '& .MuiTab-root': {
+                  textTransform: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.95rem',
+                  color: 'text.secondary',
+                  borderRadius: 2,
+                  mx: 0.5,
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    color: 'primary.main',
+                    bgcolor: 'rgba(6, 182, 212, 0.05)'
+                  }
+                },
+                '& .MuiTab-root.Mui-selected': {
+                  color: 'white',
+                  background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+                  boxShadow: '0 8px 20px rgba(6, 182, 212, 0.2)'
+                }
+              }}
+            >
+              <Tab label="About" icon={<Person sx={{ mr: 1 }} />} />
+              <Tab label="Experience" icon={<Work sx={{ mr: 1 }} />} />
+              <Tab label="Skills" icon={<EmojiEventsOutlined sx={{ mr: 1 }} />} />
+              {hasRole('ROLE_JOB_SEEKER') && <Tab label="Resume" icon={<CloudUpload sx={{ mr: 1 }} />} />}
+            </Tabs>
+          </Paper>
+        </Slide>
+
+        {/* About Tab */}
+        {selectedTab === 0 && (
+          <Fade in={true}>
+            <Grid container spacing={3}>
+              <Grid item xs={12}>
+                <Card
+                  sx={{
+                    borderRadius: 3,
+                    border: '1px solid rgba(0, 0, 0, 0.08)',
+                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafb 100%)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      boxShadow: '0 12px 40px rgba(0, 0, 0, 0.12)',
+                      transform: 'translateY(-2px)'
+                    }
+                  }}
+                >
+                  <CardContent sx={{ p: 4 }}>
+                    <Typography
+                      variant="h5"
+                      sx={{
+                        fontWeight: 800,
+                        mb: 3,
+                        pb: 2,
+                        borderBottom: '2px solid #06b6d4'
+                      }}
+                    >
+                      Basic Information
+                    </Typography>
+
+                    <Grid container spacing={2.5}>
+                      <Grid item xs={12} sm={6}>
+                        <TextField
+                          fullWidth
+                          label="First Name"
+                          name="firstName"
+                          value={formData.firstName}
+                          onChange={handleChange}
+                          disabled={!editing}
+                          variant={editing ? 'outlined' : 'filled'}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease'
+                            }
+                          }}
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <TextField
+                          fullWidth
+                          label="Last Name"
+                          name="lastName"
+                          value={formData.lastName}
+                          onChange={handleChange}
+                          disabled={!editing}
+                          variant={editing ? 'outlined' : 'filled'}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease'
+                            }
+                          }}
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <TextField
+                          fullWidth
+                          label="Email Address"
+                          name="email"
+                          type="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          disabled={!editing}
+                          variant={editing ? 'outlined' : 'filled'}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease'
+                            }
+                          }}
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6}>
+                        <TextField
+                          fullWidth
+                          label="Phone Number"
+                          name="phoneNumber"
+                          value={formData.phoneNumber}
+                          onChange={handleChange}
+                          disabled={!editing}
+                          variant={editing ? 'outlined' : 'filled'}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease'
+                            }
+                          }}
+                        />
+                      </Grid>
+                      <Grid item xs={12}>
+                        <TextField
+                          fullWidth
+                          label="Professional Headline"
+                          name="headline"
+                          placeholder="E.g., Full Stack Developer at Tech Co"
+                          value={formData.headline}
+                          onChange={handleChange}
+                          disabled={!editing}
+                          variant={editing ? 'outlined' : 'filled'}
+                          helperText="A catchy title that describes your professional role"
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease'
+                            }
+                          }}
+                        />
+                      </Grid>
+                      <Grid item xs={12}>
+                        <TextField
+                          fullWidth
+                          label="Professional Bio"
+                          name="bio"
+                          placeholder="Tell us about yourself, your achievements, and career goals..."
+                          value={formData.bio}
+                          onChange={handleChange}
+                          disabled={!editing}
+                          multiline
+                          rows={4}
+                          variant={editing ? 'outlined' : 'filled'}
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease'
+                            }
+                          }}
+                        />
+                      </Grid>
+
+                      {editing && (
+                        <Grid item xs={12}>
+                          <Box sx={{ display: 'flex', gap: 2, pt: 1 }}>
+                            <Button
+                              variant="contained"
+                              startIcon={<Save />}
+                              onClick={handleSave}
+                              disabled={saving}
+                              sx={{
+                                background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+                                fontWeight: 700,
+                                px: 3,
+                                py: 1.5,
+                                borderRadius: 2,
+                                textTransform: 'none',
+                                fontSize: '0.95rem',
+                                '&:hover': {
+                                  boxShadow: '0 8px 20px rgba(6, 182, 212, 0.3)',
+                                  transform: 'translateY(-2px)'
+                                }
+                              }}
+                            >
+                              {saving ? 'Saving...' : 'Save Changes'}
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              onClick={handleCancel}
+                              sx={{
+                                borderColor: 'divider',
+                                borderWidth: 2,
+                                fontWeight: 700,
+                                px: 3,
+                                py: 1.5,
+                                borderRadius: 2,
+                                textTransform: 'none',
+                                fontSize: '0.95rem'
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                          </Box>
+                        </Grid>
+                      )}
+                    </Grid>
+                  </CardContent>
+                </Card>
+              </Grid>
+            </Grid>
+          </Fade>
+        )}
+
+        {/* Experience Tab - Timeline Style */}
+        {selectedTab === 1 && (
+          <Fade in={true}>
+            <Grid container spacing={3}>
+              <Grid item xs={12}>
+                <Card
+                  sx={{
+                    borderRadius: 3,
+                    border: '1px solid rgba(0, 0, 0, 0.08)',
+                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafb 100%)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      boxShadow: '0 12px 40px rgba(0, 0, 0, 0.12)',
+                      transform: 'translateY(-2px)'
+                    }
+                  }}
+                >
+                  <CardContent sx={{ p: 4 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3, pb: 2, borderBottom: '2px solid #06b6d4' }}>
+                      <Work sx={{ fontSize: 32, color: 'primary.main' }} />
+                      <Typography variant="h5" sx={{ fontWeight: 800 }}>
+                        Work Experience
+                      </Typography>
+                    </Box>
+
                     <TextField
                       fullWidth
-                      label="Email"
-                      name="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      disabled={!editing}
-                      variant={editing ? 'outlined' : 'standard'}
-                    />
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
-                    <TextField
-                      fullWidth
-                      label="Phone Number"
-                      name="phoneNumber"
-                      value={formData.phoneNumber}
-                      onChange={handleChange}
-                      disabled={!editing}
-                      variant={editing ? 'outlined' : 'standard'}
-                    />
-                  </Grid>
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      label="Professional Headline"
-                      name="headline"
-                      placeholder="E.g., Full Stack Developer at Tech Co"
-                      value={formData.headline}
-                      onChange={handleChange}
-                      disabled={!editing}
-                      variant={editing ? 'outlined' : 'standard'}
-                    />
-                  </Grid>
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      label="Bio"
-                      name="bio"
-                      placeholder="Tell us about yourself"
-                      value={formData.bio}
+                      label="Experience"
+                      name="experience"
+                      value={formData.experience}
                       onChange={handleChange}
                       disabled={!editing}
                       multiline
-                      rows={4}
-                      variant={editing ? 'outlined' : 'standard'}
+                      rows={6}
+                      placeholder="Describe your work experience, achievements, and career highlights..."
+                      variant={editing ? 'outlined' : 'filled'}
+                      helperText="Include company names, job titles, dates, and key accomplishments"
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                          transition: 'all 0.3s ease'
+                        }
+                      }}
                     />
-                  </Grid>
-
-                  {editing && (
-                    <Grid item xs={12}>
-                      <Box sx={{ display: 'flex', gap: 2 }}>
+                    {editing && (
+                      <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
                         <Button
                           variant="contained"
                           startIcon={<Save />}
                           onClick={handleSave}
-                          disabled={saving}
+                          sx={{
+                            background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+                            fontWeight: 700,
+                            px: 3,
+                            py: 1.5,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontSize: '0.95rem',
+                            '&:hover': {
+                              boxShadow: '0 8px 20px rgba(6, 182, 212, 0.3)',
+                              transform: 'translateY(-2px)'
+                            }
+                          }}
                         >
-                          {saving ? 'Saving...' : 'Save Changes'}
-                        </Button>
-                        <Button variant="outlined" onClick={handleCancel}>
-                          Cancel
+                          Save
                         </Button>
                       </Box>
-                    </Grid>
-                  )}
-                </Grid>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      )}
+                    )}
+                  </CardContent>
+                </Card>
+              </Grid>
+            </Grid>
+          </Fade>
+        )}
 
-      {selectedTab === 1 && (
-        <Grid container spacing={3}>
-          <Grid item xs={12}>
-            <Card>
-              <CardContent sx={{ p: 4 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
-                  Work Experience
-                </Typography>
-                <TextField
-                  fullWidth
-                  label="Experience"
-                  name="experience"
-                  value={formData.experience}
-                  onChange={handleChange}
-                  disabled={!editing}
-                  multiline
-                  rows={6}
-                  placeholder="Describe your work experience, achievements, and career highlights..."
-                  variant={editing ? 'outlined' : 'standard'}
-                />
-                {editing && (
-                  <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
-                    <Button variant="contained" startIcon={<Save />} onClick={handleSave}>
-                      Save
-                    </Button>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      )}
+        {/* Skills Tab - Modern Chips */}
+        {selectedTab === 2 && (
+          <Fade in={true}>
+            <Grid container spacing={3}>
+              <Grid item xs={12}>
+                <Card
+                  sx={{
+                    borderRadius: 3,
+                    border: '1px solid rgba(0, 0, 0, 0.08)',
+                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafb 100%)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      boxShadow: '0 12px 40px rgba(0, 0, 0, 0.12)',
+                      transform: 'translateY(-2px)'
+                    }
+                  }}
+                >
+                  <CardContent sx={{ p: 4 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3, pb: 2, borderBottom: '2px solid #06b6d4' }}>
+                      <EmojiEventsOutlined sx={{ fontSize: 32, color: 'primary.main' }} />
+                      <Typography variant="h5" sx={{ fontWeight: 800 }}>
+                        Skills & Certifications
+                      </Typography>
+                    </Box>
 
-      {selectedTab === 2 && (
-        <Grid container spacing={3}>
-          <Grid item xs={12}>
-            <Card>
-              <CardContent sx={{ p: 4 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
-                  Skills & Certifications
-                </Typography>
-                <TextField
-                  fullWidth
-                  label="Skills"
-                  name="skills"
-                  value={formData.skills}
-                  onChange={handleChange}
-                  disabled={!editing}
-                  multiline
-                  rows={4}
-                  placeholder="e.g. JavaScript, React, Node.js, Python (comma separated)"
-                  variant={editing ? 'outlined' : 'standard'}
-                />
-                {formData.skills && !editing && (
-                  <Box sx={{ mt: 2, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                    {formData.skills.split(',').map((skill, idx) => (
-                      <Chip key={idx} label={skill.trim()} variant="outlined" />
-                    ))}
-                  </Box>
-                )}
-                {editing && (
-                  <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
-                    <Button variant="contained" startIcon={<Save />} onClick={handleSave}>
-                      Save
-                    </Button>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      )}
+                    <TextField
+                      fullWidth
+                      label="Your Skills"
+                      name="skills"
+                      value={formData.skills}
+                      onChange={handleChange}
+                      disabled={!editing}
+                      multiline
+                      rows={3}
+                      placeholder="e.g. JavaScript, React, Node.js, Python (comma separated)"
+                      variant={editing ? 'outlined' : 'filled'}
+                      helperText="List your technical and professional skills separated by commas"
+                      sx={{
+                        mb: 3,
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                          transition: 'all 0.3s ease'
+                        }
+                      }}
+                    />
 
-      {selectedTab === 3 && hasRole('ROLE_JOB_SEEKER') && (
-        <Grid container spacing={3}>
-          <Grid item xs={12}>
-            <Card>
-              <CardContent sx={{ p: 4, textAlign: 'center' }}>
-                <CloudUpload sx={{ fontSize: 64, color: 'primary.main', mb: 2 }} />
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-                  Upload Your Resume
-                </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                  {profile.resumePath
-                    ? `Current: ${profile.resumePath.split('/').pop()}`
-                    : 'No resume uploaded yet'}
-                </Typography>
+                    {formData.skills && !editing && (
+                      <Box sx={{ mb: 3 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, mb: 2, color: 'text.secondary' }}>
+                          Skills Preview ({formData.skills.split(',').length})
+                        </Typography>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                          {formData.skills.split(',').map((skill, idx) => (
+                            <Chip
+                              key={idx}
+                              label={skill.trim()}
+                              sx={{
+                                fontWeight: 700,
+                                background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(255, 122, 0, 0.1) 100%)',
+                                color: 'primary.main',
+                                border: '1.5px solid #06b6d4',
+                                transition: 'all 0.3s ease',
+                                '&:hover': {
+                                  background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+                                  color: 'white',
+                                  boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)',
+                                  transform: 'translateY(-2px)'
+                                }
+                              }}
+                            />
+                          ))}
+                        </Box>
+                      </Box>
+                    )}
 
-                <label htmlFor="resume-upload">
-                  <Input
-                    id="resume-upload"
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    onChange={handleFileUpload}
-                    style={{ display: 'none' }}
-                  />
-                  <Button
-                    variant="contained"
-                    component="span"
-                    startIcon={<CloudUpload />}
-                    disabled={uploading}
-                    size="large"
-                  >
-                    {uploading ? 'Uploading...' : 'Choose File'}
-                  </Button>
-                </label>
+                    {editing && (
+                      <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
+                        <Button
+                          variant="contained"
+                          startIcon={<Save />}
+                          onClick={handleSave}
+                          sx={{
+                            background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+                            fontWeight: 700,
+                            px: 3,
+                            py: 1.5,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            fontSize: '0.95rem',
+                            '&:hover': {
+                              boxShadow: '0 8px 20px rgba(6, 182, 212, 0.3)',
+                              transform: 'translateY(-2px)'
+                            }
+                          }}
+                        >
+                          Save
+                        </Button>
+                      </Box>
+                    )}
+                  </CardContent>
+                </Card>
+              </Grid>
+            </Grid>
+          </Fade>
+        )}
 
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
-                  Accepted formats: PDF, DOC, DOCX (Max 10MB)
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-      )}
-    </Container>
+        {/* Resume Tab - Improved Upload */}
+        {selectedTab === 3 && hasRole('ROLE_JOB_SEEKER') && (
+          <Fade in={true}>
+            <Grid container spacing={3}>
+              <Grid item xs={12}>
+                <Card
+                  sx={{
+                    borderRadius: 3,
+                    border: '1px solid rgba(0, 0, 0, 0.08)',
+                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafb 100%)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      boxShadow: '0 12px 40px rgba(0, 0, 0, 0.12)',
+                      transform: 'translateY(-2px)'
+                    }
+                  }}
+                >
+                  <CardContent sx={{ p: 4, textAlign: 'center' }}>
+                    <Box
+                      sx={{
+                        mb: 3,
+                        p: 3,
+                        borderRadius: 3,
+                        background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.1) 0%, rgba(255, 122, 0, 0.05) 100%)',
+                        border: '2px dashed #06b6d4'
+                      }}
+                    >
+                      <CloudUpload
+                        sx={{
+                          fontSize: 64,
+                          color: 'primary.main',
+                          mb: 2,
+                          opacity: 0.8
+                        }}
+                      />
+                      <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>
+                        Upload Your Resume
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                        {profile.resumePath
+                          ? `âœ… Current: ${profile.resumePath.split('/').pop()}`
+                          : 'ðŸ“„ No resume uploaded yet'}
+                      </Typography>
+                    </Box>
+
+                    <label htmlFor="resume-upload">
+                      <Input
+                        id="resume-upload"
+                        type="file"
+                        accept=".pdf,.doc,.docx"
+                        onChange={handleFileUpload}
+                        style={{ display: 'none' }}
+                      />
+                      <Button
+                        variant="contained"
+                        component="span"
+                        startIcon={<CloudUpload />}
+                        disabled={uploading}
+                        size="large"
+                        sx={{
+                          background: 'linear-gradient(90deg, #06b6d4 0%, #ff7a00 100%)',
+                          fontWeight: 700,
+                          px: 4,
+                          py: 2,
+                          borderRadius: 2,
+                          textTransform: 'none',
+                          fontSize: '1rem',
+                          '&:hover': {
+                            boxShadow: '0 8px 20px rgba(6, 182, 212, 0.3)',
+                            transform: 'translateY(-2px)'
+                          }
+                        }}
+                      >
+                        {uploading ? 'Uploading...' : 'Choose File'}
+                      </Button>
+                    </label>
+
+                    <Divider sx={{ my: 3 }} />
+
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>
+                      âœ“ Accepted formats: PDF, DOC, DOCX
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      âœ“ Maximum file size: 10MB
+                    </Typography>
+                  </CardContent>
+                </Card>
+              </Grid>
+            </Grid>
+          </Fade>
+        )}
+      </Container>
+    </Box>
   );
-};
+}
 
 export default Profile;

@@ -8,4 +8,4 @@ frontend/node_modules/
 .vscode/
 
 # OS files
-.DS_Store
+.DS_Storegit rm -r --cached backend/target

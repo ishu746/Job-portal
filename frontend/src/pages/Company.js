@@ -1,35 +1,111 @@
-import React from 'react';
-import { Container, Typography, Box } from '@mui/material';
-import { Bolt } from '@mui/icons-material';
+import React from "react";
+import { Container, Typography, Box, Grid, Card, CardContent } from "@mui/material";
+import { Work, Description, TrackChanges, Verified } from "@mui/icons-material";
+
+const features = [
+  {
+    icon: <Work fontSize="large" color="primary" />,
+    title: "Smart Job Matching",
+    desc: "Get job recommendations based on your skills and profile.",
+  },
+  {
+    icon: <Description fontSize="large" color="primary" />,
+    title: "Resume Upload",
+    desc: "Upload and manage your resume easily for quick applications.",
+  },
+  {
+    icon: <TrackChanges fontSize="large" color="primary" />,
+    title: "Application Tracking",
+    desc: "Track your job application status in real-time.",
+  },
+  {
+    icon: <Verified fontSize="large" color="primary" />,
+    title: "Verified Jobs",
+    desc: "Apply only to trusted and verified job listings.",
+  },
+];
 
 const Company = () => {
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
-      <Typography variant="h3" sx={{ mb: 2 }}>JOBES</Typography>
-      <Typography variant="body1" color="text.secondary">
-        <p>JOBES is a modern job portal dedicated to connecting talented professionals with trusted employers across multiple industries. Our platform simplifies the hiring process by bringing job seekers and recruiters together in one secure, efficient, and user-friendly environment.</p>
+    <Container maxWidth="lg" sx={{ py: 6 }}>
+      
+      {/* Title */}
+      <Typography variant="h3" fontWeight="bold" textAlign="center" gutterBottom>
+        About JOBES
+      </Typography>
 
-        <p>We aim to bridge the gap between opportunity and talent by providing verified job listings, smart search tools, and career-focused resources. Whether you are a fresher starting your career or an experienced professional seeking growth, JOBES helps you find the right opportunity faster.</p>
+      {/* Intro */}
+      <Typography variant="body1" color="text.secondary" textAlign="center" sx={{ mb: 4 }}>
+        JOBES is a smart job portal that connects candidates with the right opportunities using
+        skill-based matching and a simple application process.
+      </Typography>
 
-        <p>For employers, we offer a powerful recruitment platform to post jobs, manage applications, and discover qualified candidates with ease. Our mission is to make recruitment transparent, reliable, and accessible for businesses of all sizes.</p>
+      {/* Features Section */}
+      <Typography variant="h5" fontWeight="bold" sx={{ mb: 2 }}>
+        Key Features
+      </Typography>
 
-        <h2>Our Key Services</h2>
+      <Grid container spacing={3} sx={{ mb: 5 }}>
+        {features.map((feature, index) => (
+          <Grid item xs={12} sm={6} md={3} key={index}>
+            <Card
+              sx={{
+                textAlign: "center",
+                p: 2,
+                borderRadius: 3,
+                boxShadow: 3,
+                transition: "0.3s",
+                "&:hover": {
+                  transform: "translateY(-5px)",
+                  boxShadow: 6,
+                },
+              }}
+            >
+              <CardContent>
+                {feature.icon}
+                <Typography variant="h6" sx={{ mt: 1 }}>
+                  {feature.title}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {feature.desc}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        ))}
+      </Grid>
 
-        Job posting and recruitment solutions
+      {/* Stats */}
+      <Box textAlign="center" sx={{ mb: 5 }}>
+        <Typography variant="h5" fontWeight="bold" gutterBottom>
+          Platform Stats
+        </Typography>
+        <Typography variant="body1">
+          👤 500+ Users &nbsp; | &nbsp; 💼 100+ Jobs &nbsp; | &nbsp; 🏢 20+ Companies
+        </Typography>
+      </Box>
 
-        Resume search and candidate matching
+      {/* How it works */}
+      <Box sx={{ mb: 5 }}>
+        <Typography variant="h5" fontWeight="bold" gutterBottom>
+          How It Works
+        </Typography>
+        <Typography>1. Create Profile</Typography>
+        <Typography>2. Upload Resume</Typography>
+        <Typography>3. Apply for Jobs</Typography>
+        <Typography>4. Track Application Status</Typography>
+      </Box>
 
-        Career guidance and job alerts
+      {/* Mission */}
+      <Box textAlign="center">
+        <Typography variant="h6" fontWeight="bold">
+          Our Mission
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          To simplify job searching and help candidates become job-ready through intelligent features.
+        </Typography>
+      </Box>
 
-        Secure and verified job listings
-
-        <h2>Our Mission</h2>
-
-        To empower job seekers and employers by creating a trusted, efficient, and inclusive employment ecosystem.
-
-        <h2>Our Vision</h2>
-
-        To become a leading digital employment platform that drives career growth and organizational success globally      </Typography>
     </Container>
   );
 };

@@ -3,10 +3,15 @@ package com.jobportal.controller;
 import com.jobportal.model.Job;
 import com.jobportal.model.JobApplication;
 import com.jobportal.model.User;
+import com.jobportal.payload.response.SearchResultResponse;
+import com.jobportal.payload.response.JobRecommendationResponse;
 import com.jobportal.repository.JobRepository;
 import com.jobportal.repository.JobApplicationRepository;
 import com.jobportal.repository.UserRepository;
 import com.jobportal.security.services.UserPrincipal;
+import com.jobportal.service.SearchService;
+import com.jobportal.service.RecommendationService;
+import com.jobportal.service.JobApplicationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +40,15 @@ public class JobController {
 
     @Autowired
     private UserRepository userRepository;
+    
+    @Autowired
+    private SearchService searchService;
+    
+    @Autowired
+    private RecommendationService recommendationService;
+    
+    @Autowired
+    private JobApplicationService jobApplicationService;
 
     // --- PUBLIC ENDPOINTS ---
 
@@ -59,6 +73,151 @@ public class JobController {
         return ResponseEntity.ok(jobRepository.findBySearchTerm(q, pageable));
     }
 
+    @GetMapping("/public/filter")
+    public ResponseEntity<Page<Job>> filterJobs(@RequestParam(required = false) String location,
+                                                @RequestParam(required = false) String jobType,
+                                                @RequestParam(required = false) String experienceLevel,
+                                                @RequestParam(required = false) Double minSalary,
+                                                @RequestParam(required = false) Double maxSalary,
+                                                @RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<Job> allJobs = jobRepository.findByActiveTrue(pageable);
+
+        List<Job> filtered = allJobs.stream()
+                .filter(job -> location == null || location.isBlank() || location.equalsIgnoreCase(job.getLocation()))
+                .filter(job -> jobType == null || jobType.isBlank() || jobType.equalsIgnoreCase(job.getJobType()))
+                .filter(job -> experienceLevel == null || experienceLevel.isBlank() || experienceLevel.equalsIgnoreCase(job.getExperienceLevel()))
+                .filter(job -> minSalary == null || job.getSalary() == null || job.getSalary() >= minSalary)
+                .filter(job -> maxSalary == null || job.getSalary() == null || job.getSalary() <= maxSalary)
+                .toList();
+
+        Page<Job> filteredPage = new org.springframework.data.domain.PageImpl<>(filtered, pageable, filtered.size());
+        return ResponseEntity.ok(filteredPage);
+    }
+
+    // ===== INTELLIGENT SEARCH ENDPOINTS =====
+    
+    /**
+     * Advanced search with relevance scoring and keyword matching
+     * GET /jobs/search/intelligent?q=java spring boot&location=pune&minSalary=500000
+     */
+    @GetMapping("/search/intelligent")
+    public ResponseEntity<Page<SearchResultResponse>> intelligentSearch(
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String jobType,
+            @RequestParam(required = false) String experienceLevel,
+            @RequestParam(required = false) Double minSalary,
+            @RequestParam(required = false) Double maxSalary,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        List<String> keywords = searchService.extractAndNormalizeKeywords(q);
+        
+        // Get user's skills if authenticated (optional)
+        List<String> userSkills = new java.util.ArrayList<>();
+        
+        Page<SearchResultResponse> results = searchService.advancedSearch(
+                q, location, jobType, experienceLevel, minSalary, maxSalary, userSkills, pageable
+        );
+        
+        return ResponseEntity.ok(results);
+    }
+    
+    /**
+     * Intelligent search with user authentication (personalized)
+     * Includes user skills in matching
+     * GET /jobs/search/intelligent/personalized?q=java
+     */
+    @GetMapping("/search/intelligent/personalized")
+    @PreAuthorize("hasRole('JOB_SEEKER')")
+    public ResponseEntity<Page<SearchResultResponse>> intelligentSearchPersonalized(
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String jobType,
+            @RequestParam(required = false) String experienceLevel,
+            @RequestParam(required = false) Double minSalary,
+            @RequestParam(required = false) Double maxSalary,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication) {
+        
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        User user = userRepository.findById(userPrincipal.getId()).orElse(null);
+        
+        if (user == null) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        Pageable pageable = PageRequest.of(page, size);
+        List<String> userSkills = user.getSkillsList() != null ? user.getSkillsList() : new java.util.ArrayList<>();
+        
+        Page<SearchResultResponse> results = searchService.advancedSearch(
+                q, location, jobType, experienceLevel, minSalary, maxSalary, userSkills, pageable
+        );
+        
+        return ResponseEntity.ok(results);
+    }
+    
+    /**
+     * Get trending jobs (popular by views and applications)
+     * GET /jobs/trending
+     */
+    @GetMapping("/trending")
+    public ResponseEntity<Page<SearchResultResponse>> getTrendingJobs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        Page<SearchResultResponse> trendingJobs = recommendationService.getRecentJobs(pageable);
+        return ResponseEntity.ok(trendingJobs);
+    }
+    
+    /**
+     * Get personalized job recommendations for logged-in user
+     * GET /jobs/recommended
+     * Recommendations based on: skills, location, similar jobs applied
+     */
+    @GetMapping("/recommended")
+    @PreAuthorize("hasRole('JOB_SEEKER')")
+    public ResponseEntity<?> getRecommendedJobs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication) {
+        
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        Pageable pageable = PageRequest.of(page, size);
+        
+        Page<SearchResultResponse> recommendations = recommendationService.getRecommendations(
+                userPrincipal.getId(), pageable
+        );
+        
+        JobRecommendationResponse response = new JobRecommendationResponse(
+                (List<SearchResultResponse>) recommendations.getContent(),
+                "skill_match",
+                (int) recommendations.getTotalElements(),
+                page,
+                size
+        );
+        
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/jobseeker/applications/{applicationId}")
+    @PreAuthorize("hasRole('JOB_SEEKER')")
+    public ResponseEntity<?> withdrawApplication(@PathVariable String applicationId,
+                                                 Authentication authentication) {
+        try {
+            UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+            jobApplicationService.withdrawApplication(applicationId, userPrincipal.getId());
+            return ResponseEntity.ok(new MessageResponse("Application withdrawn successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(e.getMessage().contains("Unauthorized") ? 403 : 404).body(new MessageResponse(e.getMessage()));
+        }
+    }
+
     // --- EMPLOYER ENDPOINTS ---
 
     @GetMapping("/employer/my-jobs")
@@ -68,11 +227,11 @@ public class JobController {
         User employer = userRepository.findById(userPrincipal.getId()).orElse(null);
         if (employer == null) return ResponseEntity.notFound().build();
 
-        List<Job> jobs = jobRepository.findByEmployer(employer);
-        // For each job, fetch application count
+        List<Job> jobs = jobRepository.findByEmployerId(employer.getId());
+        // For each job, fetch application count (using jobId)
         List<JobWithApplicationStats> jobStats = jobs.stream().map(job -> {
-            int appCount = jobApplicationRepository.findByJob(job).size();
-            int activeCount = jobRepository.findByEmployer(employer).stream().filter(Job::isActive).toList().size();
+            int appCount = (int) jobApplicationRepository.countByJobId(job.getId());
+            int activeCount = jobRepository.findByEmployerId(employer.getId()).stream().filter(Job::isActive).toList().size();
             return new JobWithApplicationStats(job, appCount, activeCount);
         }).collect(Collectors.toList());
 
@@ -88,19 +247,11 @@ public class JobController {
         Optional<Job> jobOpt = jobRepository.findById(jobId);
         if (employer == null || jobOpt.isEmpty()) return ResponseEntity.notFound().build();
         Job job = jobOpt.get();
-        if (!job.getEmployer().getId().equals(employer.getId())) return ResponseEntity.status(403).build();
+        if (!job.getEmployerId().equals(employer.getId())) return ResponseEntity.status(403).build();
 
-        // Fetch applications, include jobseeker profile
-        List<JobApplication> applications = jobApplicationRepository.findByJob(job);
-        List<JobApplicationWithUser> detailedApps = applications.stream()
-            .map(app -> {
-                User js = app.getJobSeeker();
-                if (js != null) js.setPassword(null);
-                return new JobApplicationWithUser(app, js);
-            })
-            .collect(Collectors.toList());
-
-        return ResponseEntity.ok(detailedApps);
+        // Fetch enriched applications with user profile data
+        List<JobApplicationService.EmployerApplicationWrapper> wrappedApps = jobApplicationService.getApplicationsForEmployerView(jobId);
+        return ResponseEntity.ok(wrappedApps);
     }
 
     @PostMapping("/employer/{jobId}/applications/{applicationId}/status")
@@ -116,7 +267,7 @@ public class JobController {
 
         if (employer == null || appOpt.isEmpty() || jobOpt.isEmpty()) return ResponseEntity.notFound().build();
         Job job = jobOpt.get();
-        if (!job.getEmployer().getId().equals(employer.getId())) return ResponseEntity.status(403).build();
+        if (!job.getEmployerId().equals(employer.getId())) return ResponseEntity.status(403).build();
 
         JobApplication application = appOpt.get();
         application.setStatus(req.getStatus());
@@ -131,7 +282,7 @@ public class JobController {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User employer = userRepository.findById(userPrincipal.getId()).orElse(null);
         if (employer == null) return ResponseEntity.badRequest().build();
-        job.setEmployer(employer);
+        job.setEmployerId(employer.getId());
         job.setCompanyName(employer.getCompanyName());
         Job savedJob = jobRepository.save(job);
         return ResponseEntity.ok(savedJob);
@@ -145,7 +296,7 @@ public class JobController {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User employer = userRepository.findById(userPrincipal.getId()).orElse(null);
         Optional<Job> jobOpt = jobRepository.findById(id);
-        if (jobOpt.isEmpty() || !jobOpt.get().getEmployer().getId().equals(employer.getId())) return ResponseEntity.notFound().build();
+        if (jobOpt.isEmpty() || !jobOpt.get().getEmployerId().equals(employer.getId())) return ResponseEntity.notFound().build();
 
         Job job = jobOpt.get();
         job.setTitle(jobDetails.getTitle());
@@ -166,7 +317,7 @@ public class JobController {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
         User employer = userRepository.findById(userPrincipal.getId()).orElse(null);
         Optional<Job> jobOpt = jobRepository.findById(id);
-        if (jobOpt.isEmpty() || !jobOpt.get().getEmployer().getId().equals(employer.getId())) return ResponseEntity.notFound().build();
+        if (jobOpt.isEmpty() || !jobOpt.get().getEmployerId().equals(employer.getId())) return ResponseEntity.notFound().build();
         jobRepository.deleteById(id);
         return ResponseEntity.ok().build();
     }
@@ -178,30 +329,25 @@ public class JobController {
     public ResponseEntity<?> applyForJob(@PathVariable String jobId,
                                          @RequestBody ApplicationRequest request,
                                          Authentication authentication) {
-        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-        User jobSeeker = userRepository.findById(userPrincipal.getId()).orElse(null);
-        Job job = jobRepository.findById(jobId).orElse(null);
-        if (jobSeeker == null || job == null) return ResponseEntity.badRequest().build();
-
-        Optional<JobApplication> existingApplication = jobApplicationRepository.findByJobAndJobSeeker(job, jobSeeker);
-        if (existingApplication.isPresent())
-            return ResponseEntity.badRequest().body(new MessageResponse("Already applied for this job"));
-
-        JobApplication application = new JobApplication();
-        application.setJob(job);
-        application.setJobSeeker(jobSeeker);
-        application.setCoverLetter(request.getCoverLetter());
-        jobApplicationRepository.save(application);
-        return ResponseEntity.ok(new MessageResponse("Application submitted successfully"));
+        try {
+            UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+            String userId = userPrincipal.getId();
+            String coverLetter = request.getCoverLetter();
+            
+            // Service handles duplicate detection, validation, and saving
+            JobApplication application = jobApplicationService.applyForJob(jobId, userId, coverLetter);
+            return ResponseEntity.ok(new MessageResponse("Application submitted successfully"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new MessageResponse(e.getMessage()));
+        }
     }
 
     @GetMapping("/jobseeker/applications")
     @PreAuthorize("hasRole('JOB_SEEKER')")
     public ResponseEntity<?> getMyApplications(Authentication authentication) {
         UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
-        User jobSeeker = userRepository.findById(userPrincipal.getId()).orElse(null);
-        if (jobSeeker == null) return ResponseEntity.notFound().build();
-        List<JobApplication> applications = jobApplicationRepository.findByJobSeeker(jobSeeker);
+        List<JobApplicationService.JobSeekerApplicationWrapper> applications = 
+            jobApplicationService.getApplicationsForJobSeekerView(userPrincipal.getId());
         return ResponseEntity.ok(applications);
     }
 

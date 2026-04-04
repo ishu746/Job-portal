@@ -48,8 +48,11 @@ public class User {
     
     // For Job Seekers
     private String resumePath;
-    private String skills;
+    private String avatarPath;
+    private String skills; // Legacy: comma-separated string
+    private List<String> skillsList = new ArrayList<>(); // New: structured list of skills
     private String experience;
+    private String preferredLocation; // For recommendations
     private List<String> certificatePaths = new ArrayList<>();
     
     // For Employers
@@ -101,14 +104,23 @@ public class User {
     public String getResumePath() { return resumePath; }
     public void setResumePath(String resumePath) { this.resumePath = resumePath; }
 
+    public String getAvatarPath() { return avatarPath; }
+    public void setAvatarPath(String avatarPath) { this.avatarPath = avatarPath; }
+
     public List<String> getCertificatePaths() { return certificatePaths; }
     public void setCertificatePaths(List<String> certificatePaths) { this.certificatePaths = certificatePaths; }
     
     public String getSkills() { return skills; }
     public void setSkills(String skills) { this.skills = skills; }
     
+    public List<String> getSkillsList() { return skillsList; }
+    public void setSkillsList(List<String> skillsList) { this.skillsList = skillsList; }
+    
     public String getExperience() { return experience; }
     public void setExperience(String experience) { this.experience = experience; }
+    
+    public String getPreferredLocation() { return preferredLocation; }
+    public void setPreferredLocation(String preferredLocation) { this.preferredLocation = preferredLocation; }
     
     public String getCompanyName() { return companyName; }
     public void setCompanyName(String companyName) { this.companyName = companyName; }
